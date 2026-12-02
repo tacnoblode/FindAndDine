@@ -1,3 +1,32 @@
 <resources>
     <string name="app_name">Find &amp; Dine</string>
+
+    <string name="my_ratings">My ratings</string>
+    <string name="my_ratings_subtitle">Your ranking, separate from star ratings.</string>
+    <plurals name="visited_spots">
+        <item quantity="one">%d visited spot · Only visible to you</item>
+        <item quantity="other">%d visited spots · Only visible to you</item>
+    </plurals>
+    <string name="filter_by_stars">Filter by stars</string>
+    <string name="all">All</string>
+    <string name="stars_chip">%d ★</string>
+    <string name="sorted_by">Sorted by: %s</string>
+    <string name="sort_personal_rank">Personal Ranking</string>
+    <string name="sort_stars_high_to_low">Stars (High to Low)</string>
+    <string name="sort_stars_low_to_high">Stars (Low to High)</string>
+    <string name="sort_newest_visit">Newest Visit</string>
+    <string name="sort_oldest_visit">Oldest Visit</string>
+    <string name="sort_name">Name</string>
+    <string name="rank_and_name">#%1$d. %2$s</string>
+    <string name="stars_content_description">%1$d out of %2$d stars</string>
+    <string name="drag_to_reorder">Drag to reorder</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="add_rating">Add rating</string>
+    <string name="no_ratings">You haven\'t rated any restaurants yet. Tap + to add your first rating.</string>
+    <string name="no_ratings_for_filter">No %d-star ratings yet.</string>
+    <string name="delete_rating">Delete rating?</string>
+    <string name="delete_rating_message">Your rating for %s will be removed from your list.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
 </resources>
