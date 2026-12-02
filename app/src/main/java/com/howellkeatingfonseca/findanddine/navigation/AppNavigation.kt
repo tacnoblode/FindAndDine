@@ -7,6 +7,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.howellkeatingfonseca.findanddine.screens.MyRatingsScreen
 import com.howellkeatingfonseca.findanddine.screens.SplashScreen
 
 @Composable
@@ -26,6 +27,12 @@ fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
                     }
                 },
                 modifier = Modifier
+            )
+        }
+        composable("my_ratings_screen") {
+            MyRatingsScreen(
+                onAddClick = {},
+                onRatingClick = {}
             )
         }
     }
