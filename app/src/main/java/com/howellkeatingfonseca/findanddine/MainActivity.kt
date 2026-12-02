@@ -13,8 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.getValue
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.howellkeatingfonseca.findanddine.navigation.AppNavigation
+import com.howellkeatingfonseca.findanddine.navigation.BottomNavigationBar
 import com.howellkeatingfonseca.findanddine.ui.theme.FindAndDineTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +29,16 @@ class MainActivity : ComponentActivity() {
             FindAndDineTheme {
                 // Nav Controller controls routing between different screens
                 val navController = rememberNavController()
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    bottomBar = {
+                        if (currentRoute == "home_screen" || currentRoute == "my_ratings_screen") {
+                            BottomNavigationBar(navController, currentRoute)
+                        }
+                    }
+                ) { innerPadding ->
                     AppNavigation(navController, modifier = Modifier.padding(innerPadding))
                 }
             }
