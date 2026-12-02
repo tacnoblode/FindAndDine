@@ -18,8 +18,7 @@
     <string name="sort_oldest_visit">Oldest Visit</string>
     <string name="sort_name">Name</string>
     <string name="rank_and_name">#%1$d. %2$s</string>
-    <string name="stars_content_description">%1$d out of %2$d stars</string>
-    <string name="drag_to_reorder">Drag to reorder</string>
+    <string name="reorder">Reorder</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="add_rating">Add rating</string>

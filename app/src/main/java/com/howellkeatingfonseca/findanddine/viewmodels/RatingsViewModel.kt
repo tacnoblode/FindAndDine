@@ -37,7 +37,7 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
 
     fun loadRatings() {
         ratedRestaurants = dbHelper.getRatedRestaurants(starsFilter, sortOption)
-        totalRatings = if (starsFilter == null) ratedRestaurants.size else dbHelper.getRatedRestaurants().size
+        totalRatings = dbHelper.getRatedRestaurants().size
     }
 
     fun onStarsFilterChange(stars: Int?) {
