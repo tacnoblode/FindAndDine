@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">Find &amp; Dine</string>
 
+    <string name="find_and_dine">Find and Dine</string>
+    <string name="map">Map</string>
     <string name="my_ratings">My ratings</string>
     <string name="my_ratings_subtitle">Your ranking, separate from star ratings.</string>
     <plurals name="visited_spots">
