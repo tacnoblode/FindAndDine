@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -183,18 +184,11 @@ fun TopRestaurantsPoster(
                         val runnersUp = topRestaurants.drop(1)
                         if (runnersUp.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(24.dp))
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    // Lazy columns don't have fixed heights automatically, set it to not overflow outer scrolling
-                                    .heightIn(max = 600.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                userScrollEnabled = false
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                itemsIndexed(
-                                    items = runnersUp,
-                                    key = { _, ratedRestaurant -> ratedRestaurant.restaurant.id }
-                                ) { index, ratedRestaurant ->
+                                runnersUp.forEachIndexed { index, ratedRestaurant ->
                                     RunnerUpRestaurantEntry(
                                         rank = index + 2,
                                         ratedRestaurant = ratedRestaurant
@@ -218,6 +212,7 @@ fun TopRestaurantsPoster(
                     painter = painterResource(R.drawable.findanddine),
                     contentDescription = stringResource(R.string.find_and_dine_logo),
                     contentScale = ContentScale.Fit,
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                     modifier = Modifier.width(128.dp)
                 )
             }
