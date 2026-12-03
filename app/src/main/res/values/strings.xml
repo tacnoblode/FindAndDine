@@ -30,4 +30,10 @@
     <string name="delete_rating_message">Your rating for %s will be removed from your list.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="find_and_dine_logo">Find &amp; Dine logo</string>
+    <string name="top_restaurants_header">The BEST Restaurants in</string>
+    <string name="top_restaurants_default_location">Your Area</string>
+    <string name="top_restaurants_empty">Rate at least one restaurant to build your Top 4 list.</string>
+    <string name="rated_by">Rated by %s</string>
 </resources>
