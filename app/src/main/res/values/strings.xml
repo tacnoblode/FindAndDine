@@ -36,4 +36,19 @@
     <string name="top_restaurants_default_location">Your Area</string>
     <string name="top_restaurants_empty">Rate at least one restaurant to build your Top 4 list.</string>
     <string name="rated_by">Rated by %s</string>
+
+    <string name="search_hint">Search restaurants or a place</string>
+    <string name="near_you">NEAR YOU</string>
+    <string name="you">You</string>
+    <string name="personal_rating_legend">★ = your personal rating</string>
+    <string name="marker_rated">%1$d ★ · %2$s</string>
+    <string name="marker_unvisited">%1$s · Unvisited</string>
+    <string name="nearby_spots">Nearby spots</string>
+    <string name="nearest_first">Nearest first</string>
+    <string name="distance_km">%.1f km</string>
+    <string name="visited_with_stars">Visited · %s</string>
+    <string name="unvisited_no_rating">Unvisited · No rating yet</string>
+    <string name="view_rating">View rating ›</string>
+    <string name="no_restaurants_found">No restaurants found. Try a different search.</string>
+    <string name="map_load_failed">Couldn\'t load restaurants. Check your connection and API key.</string>
 </resources>
