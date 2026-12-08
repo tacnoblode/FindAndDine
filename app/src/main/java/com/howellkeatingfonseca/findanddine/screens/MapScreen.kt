@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -80,9 +79,7 @@ fun MapScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
+        modifier = modifier.fillMaxSize()
     ) {
         Text(
             text = stringResource(R.string.find_and_dine),
@@ -129,8 +126,8 @@ fun MapScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, bottom = 8.dp)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 8.dp)
                     .background(
                         MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                         RoundedCornerShape(8.dp)
@@ -271,30 +268,28 @@ private fun NearbySpots(
             )
         }
 
-        if (spots.isEmpty()) {
-            val message = when {
-                loadFailed -> stringResource(R.string.map_load_failed)
-                showEmptyMessage -> stringResource(R.string.no_restaurants_found)
-                else -> null
-            }
-            if (message != null) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp)
+        val message = when {
+            loadFailed -> stringResource(R.string.map_load_failed)
+            spots.isEmpty() && showEmptyMessage -> stringResource(R.string.no_restaurants_found)
+            else -> null
+        }
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+            )
+        }
+
+        LazyColumn {
+            items(spots, key = { it.restaurant.id }) { spot ->
+                SpotRow(
+                    spot = spot,
+                    selected = spot.restaurant.id == selectedId,
+                    onClick = { onSpotClick(spot) },
+                    onViewRating = { onViewRating(spot.restaurant.id) }
                 )
-            }
-        } else {
-            LazyColumn {
-                items(spots, key = { it.restaurant.id }) { spot ->
-                    SpotRow(
-                        spot = spot,
-                        selected = spot.restaurant.id == selectedId,
-                        onClick = { onSpotClick(spot) },
-                        onViewRating = { onViewRating(spot.restaurant.id) }
-                    )
-                }
             }
         }
     }
