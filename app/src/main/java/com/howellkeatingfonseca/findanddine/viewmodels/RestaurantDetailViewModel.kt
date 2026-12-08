@@ -8,11 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.howellkeatingfonseca.findanddine.R
 import com.howellkeatingfonseca.findanddine.data.FindAndDineDatabaseHelper
 import com.howellkeatingfonseca.findanddine.data.PlacesDataSource
 import com.howellkeatingfonseca.findanddine.data.model.Rating
-import com.howellkeatingfonseca.findanddine.data.model.RatingValidation
 import com.howellkeatingfonseca.findanddine.data.model.Restaurant
+import com.howellkeatingfonseca.findanddine.data.model.ValidationResult
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.TimeZone
@@ -42,7 +43,7 @@ class RestaurantDetailViewModel(application: Application) : AndroidViewModel(app
     var note by mutableStateOf("")
         private set
 
-    var validation by mutableStateOf<RatingValidation>(RatingValidation.Valid)
+    var errorMessage by mutableStateOf<Int?>(null)
         private set
 
     var showDeleteDialog by mutableStateOf(false)
@@ -76,7 +77,6 @@ class RestaurantDetailViewModel(application: Application) : AndroidViewModel(app
     fun onStarsChange(newStars: Int) {
         if (newStars !in Rating.MIN_STARS..Rating.MAX_STARS) return
         stars = newStars
-        revalidate()
     }
 
     fun onVisitDatePicked(pickedMillis: Long) {
@@ -87,7 +87,6 @@ class RestaurantDetailViewModel(application: Application) : AndroidViewModel(app
         localDate.clear()
         localDate.set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
         visitDate = localDate.timeInMillis
-        revalidate()
     }
 
     fun visitDateForPicker(): Long {
@@ -102,23 +101,24 @@ class RestaurantDetailViewModel(application: Application) : AndroidViewModel(app
 
     fun onNoteChange(newNote: String) {
         note = newNote
-        revalidate()
-    }
-
-    fun validateRating(): RatingValidation {
-        return when {
-            stars !in Rating.MIN_STARS..Rating.MAX_STARS -> RatingValidation.MissingStars
-            visitDate > System.currentTimeMillis() -> RatingValidation.FutureVisitDate
-            note.trim().length > Rating.MAX_NOTE_LENGTH -> RatingValidation.NoteTooLong
-            else -> RatingValidation.Valid
-        }
     }
 
     fun saveRating(): Boolean {
         val currentRestaurant = restaurant ?: return false
+        errorMessage = null
 
-        validation = validateRating()
-        if (validation != RatingValidation.Valid) return false
+        val validations = listOf(
+            validateStars(stars),
+            validateVisitDate(visitDate),
+            validateNote(note)
+        )
+
+        val firstError = validations.firstOrNull { it is ValidationResult.Error }
+
+        if (firstError is ValidationResult.Error) {
+            errorMessage = firstError.messageId
+            return false
+        }
 
         if (dbHelper.getRestaurant(currentRestaurant.id) == null) {
             dbHelper.insertRestaurant(currentRestaurant)
@@ -143,16 +143,22 @@ class RestaurantDetailViewModel(application: Application) : AndroidViewModel(app
         resetForm()
     }
 
-    private fun revalidate() {
-        if (validation != RatingValidation.Valid) {
-            validation = validateRating()
-        }
-    }
+    private fun validateStars(stars: Int) =
+        if (stars !in Rating.MIN_STARS..Rating.MAX_STARS) ValidationResult.Error(R.string.error_missing_stars)
+        else ValidationResult.Success
+
+    private fun validateVisitDate(visitDate: Long) =
+        if (visitDate > System.currentTimeMillis()) ValidationResult.Error(R.string.error_future_visit_date)
+        else ValidationResult.Success
+
+    private fun validateNote(note: String) =
+        if (note.trim().length > Rating.MAX_NOTE_LENGTH) ValidationResult.Error(R.string.error_note_too_long)
+        else ValidationResult.Success
 
     private fun resetForm() {
         stars = rating?.stars ?: 0
         visitDate = rating?.visitDate ?: System.currentTimeMillis()
         note = rating?.note ?: ""
-        validation = RatingValidation.Valid
+        errorMessage = null
     }
 }

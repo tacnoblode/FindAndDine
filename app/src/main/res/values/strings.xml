@@ -30,6 +30,9 @@
     <string name="delete_rating_message">Your rating for %s will be removed from your list.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
+    <string name="error_missing_stars">Pick between 1 and 5 stars.</string>
+    <string name="error_future_visit_date">The visit date can\'t be in the future.</string>
+    <string name="error_note_too_long">The note can be at most 200 characters.</string>
     <string name="back">Back</string>
     <string name="find_and_dine_logo">Find &amp; Dine logo</string>
     <string name="top_restaurants_header">The BEST Restaurants in</string>
