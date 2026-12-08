@@ -33,6 +33,15 @@
     <string name="error_missing_stars">Pick between 1 and 5 stars.</string>
     <string name="error_future_visit_date">The visit date can\'t be in the future.</string>
     <string name="error_note_too_long">The note can be at most 200 characters.</string>
+    <string name="edit_rating">Edit rating</string>
+    <string name="restaurant_load_failed">Couldn\'t load this restaurant. Check your connection and try again.</string>
+    <string name="your_stars">Your stars</string>
+    <string name="visit_date">Visit date</string>
+    <string name="private_note">Private note (optional)</string>
+    <string name="note_length">%1$d/%2$d</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="delete_rating_button">Delete rating</string>
     <string name="back">Back</string>
     <string name="find_and_dine_logo">Find &amp; Dine logo</string>
     <string name="top_restaurants_header">The BEST Restaurants in</string>
