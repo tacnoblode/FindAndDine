@@ -40,7 +40,7 @@ fun SplashScreen(onTimeout: () -> Unit, modifier: Modifier = Modifier) {
             // Image to represent the logo
             Image(
                 painter = painterResource(R.drawable.findanddine),
-                contentDescription = "Find & Dine Logo",
+                contentDescription = stringResource(R.string.find_and_dine_logo),
                 modifier = modifier
             )
 
