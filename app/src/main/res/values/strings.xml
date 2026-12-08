@@ -36,6 +36,7 @@
     <string name="top_restaurants_default_location">Your Area</string>
     <string name="top_restaurants_empty">Rate at least one restaurant to build your Top 4 list.</string>
     <string name="rated_by">Rated by %s</string>
+    <string name="quoted_note">“%s”</string>
 
     <string name="search_hint">Search restaurants or a place</string>
     <string name="near_you">NEAR YOU</string>
