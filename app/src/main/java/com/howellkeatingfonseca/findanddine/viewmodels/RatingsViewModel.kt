@@ -6,13 +6,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.howellkeatingfonseca.findanddine.data.FindAndDineDatabaseHelper
+import com.howellkeatingfonseca.findanddine.data.FirestoreDataSource
 import com.howellkeatingfonseca.findanddine.data.model.RatedRestaurant
 import com.howellkeatingfonseca.findanddine.data.model.Rating
 import com.howellkeatingfonseca.findanddine.data.model.RatingSortOption
+import kotlinx.coroutines.launch
 
 class RatingsViewModel(application: Application) : AndroidViewModel(application) {
     private val dbHelper = FindAndDineDatabaseHelper(application)
+    private val firestoreDataSource = FirestoreDataSource()
 
     val starsFilterOptions = (Rating.MIN_STARS..Rating.MAX_STARS).toList()
 
@@ -35,6 +39,10 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
     val canReorder: Boolean
         get() = sortOption == RatingSortOption.PERSONAL_RANK && starsFilter == null
 
+    init {
+        restoreRatings()
+    }
+
     fun loadRatings() {
         ratedRestaurants = dbHelper.getRatedRestaurants(starsFilter, sortOption)
         totalRatings = dbHelper.getRatedRestaurants().size
@@ -54,6 +62,7 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
     fun moveRating(id: Int, newRank: Int) {
         if (!canReorder) return
         dbHelper.moveRating(id, newRank)
+        firestoreDataSource.saveRatings(dbHelper.getRatedRestaurants())
         loadRatings()
     }
 
@@ -68,8 +77,29 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun deleteRating(id: Int) {
+        val ratedRestaurant = ratedRestaurants.find { it.rating.id == id } ?: return
         dbHelper.deleteRating(id)
+        firestoreDataSource.deleteRating(ratedRestaurant.restaurant.id)
+        firestoreDataSource.saveRatings(dbHelper.getRatedRestaurants())
         ratingToDelete = null
         loadRatings()
+    }
+
+    fun restoreRatings() {
+        if (dbHelper.getRatedRestaurants().isNotEmpty()) return
+
+        viewModelScope.launch {
+            firestoreDataSource.getRatings().onSuccess { cloudRatings ->
+                for (ratedRestaurant in cloudRatings) {
+                    val restaurant = ratedRestaurant.restaurant
+                    val rating = ratedRestaurant.rating
+                    if (dbHelper.getRestaurant(restaurant.id) == null) {
+                        dbHelper.insertRestaurant(restaurant)
+                    }
+                    dbHelper.insertRating(restaurant.id, rating.stars, rating.visitDate, rating.note)
+                }
+                loadRatings()
+            }
+        }
     }
 }

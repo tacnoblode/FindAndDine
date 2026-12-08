@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.howellkeatingfonseca.findanddine.R
 import com.howellkeatingfonseca.findanddine.data.FindAndDineDatabaseHelper
+import com.howellkeatingfonseca.findanddine.data.FirestoreDataSource
 import com.howellkeatingfonseca.findanddine.data.PlacesDataSource
 import com.howellkeatingfonseca.findanddine.data.model.Rating
 import com.howellkeatingfonseca.findanddine.data.model.Restaurant
@@ -21,6 +22,7 @@ import java.util.TimeZone
 class RestaurantDetailViewModel(application: Application) : AndroidViewModel(application) {
     private val dbHelper = FindAndDineDatabaseHelper(application)
     private val placesDataSource = PlacesDataSource(application)
+    private val firestoreDataSource = FirestoreDataSource()
 
     var restaurant by mutableStateOf<Restaurant?>(null)
         private set
@@ -132,12 +134,15 @@ class RestaurantDetailViewModel(application: Application) : AndroidViewModel(app
         }
 
         rating = dbHelper.getRatingForRestaurant(currentRestaurant.id)
+        firestoreDataSource.saveRatings(dbHelper.getRatedRestaurants())
         return true
     }
 
     fun deleteRating() {
         val currentRating = rating ?: return
         dbHelper.deleteRating(currentRating.id)
+        firestoreDataSource.deleteRating(currentRating.restaurantId)
+        firestoreDataSource.saveRatings(dbHelper.getRatedRestaurants())
         rating = null
         showDeleteDialog = false
         resetForm()
