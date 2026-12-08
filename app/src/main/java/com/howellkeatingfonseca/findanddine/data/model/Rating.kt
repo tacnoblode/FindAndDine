@@ -11,5 +11,6 @@ data class Rating(
     companion object {
         const val MIN_STARS = 1
         const val MAX_STARS = 5
+        const val MAX_NOTE_LENGTH = 200
     }
 }
