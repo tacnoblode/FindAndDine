@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "115864824513",
+    "project_id": "findanddine-80368",
+    "storage_bucket": "findanddine-80368.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:115864824513:android:5372560c0b264446580240",
+        "android_client_info": {
+          "package_name": "com.howellkeatingfonseca.findanddine"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlv5Ex-2BThBHjXZGuyZv-1U3yyx4HBKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
