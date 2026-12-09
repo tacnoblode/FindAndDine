@@ -19,6 +19,14 @@ private const val METERS_PER_KM = 1000.0
 // Used to set the default location of the map
 private val DEFAULT_LOCATION = LatLng(43.4516, -80.4925)
 
+// How the user's location was found, or why it wasn't
+enum class LocationStatus {
+    UNKNOWN,
+    FOUND,
+    PERMISSION_DENIED,
+    UNAVAILABLE
+}
+
 // Holds the state for the Map screen and loads the restaurants shown on it.
 class MapViewModel(application: Application) : AndroidViewModel(application) {
     // Database: used to get ratings
@@ -28,8 +36,15 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
 
     var searchText by mutableStateOf("")
 
-    // TODO(#19): replace with the device location once location permissions are handled
+    // The device location, or the default location if it can't be used
     var userLocation by mutableStateOf(DEFAULT_LOCATION)
+        private set
+
+    var locationStatus by mutableStateOf(LocationStatus.UNKNOWN)
+        private set
+
+    // True while the screen is waiting for the device location
+    var isFindingLocation by mutableStateOf(false)
         private set
 
     var cameraTarget by mutableStateOf(DEFAULT_LOCATION)
@@ -54,8 +69,24 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     var loadFailed by mutableStateOf(false)
         private set
 
-    // Load the restaurants around the user as soon as the screen opens
-    init {
+    // The screen calls this when it starts looking for the device location
+    fun startFindingLocation() {
+        isFindingLocation = true
+    }
+
+    // The screen calls one of these two once it knows if it has a location.
+    fun useLocation(location: LatLng) {
+        userLocation = location
+        locationStatus = LocationStatus.FOUND
+        isFindingLocation = false
+        loadNearby()
+    }
+
+    // Fallback: the location can't be used, so look around the default location instead
+    fun useDefaultLocation(reason: LocationStatus) {
+        userLocation = DEFAULT_LOCATION
+        locationStatus = reason
+        isFindingLocation = false
         loadNearby()
     }
 
