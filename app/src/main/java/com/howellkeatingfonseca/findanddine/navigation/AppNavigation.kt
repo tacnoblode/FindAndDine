@@ -32,7 +32,9 @@ fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
             )
         }
         composable("home_screen") {
-            MapScreen()
+            MapScreen(
+                onViewRating = { restaurantId -> navController.navigate("rating_form/$restaurantId") }
+            )
         }
         composable("my_ratings_screen") {
             MyRatingsScreen(
