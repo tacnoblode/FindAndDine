@@ -55,4 +55,10 @@
     <string name="view_rating">View rating ›</string>
     <string name="no_restaurants_found">No restaurants found. Try a different search.</string>
     <string name="map_load_failed">Couldn\'t load restaurants. Check your connection and API key.</string>
+    <string name="location_off_message">Location is off. Showing restaurants near Kitchener.</string>
+    <string name="location_unavailable_message">Couldn\'t find your location. Showing restaurants near Kitchener.</string>
+    <string name="allow_location">Allow</string>
+    <string name="open_settings">Settings</string>
+    <string name="try_again">Try again</string>
+    <string name="finding_location">Finding your location…</string>
 </resources>
