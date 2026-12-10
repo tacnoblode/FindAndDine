@@ -62,6 +62,7 @@
     <string name="visited_with_stars">Visited · %s</string>
     <string name="unvisited_no_rating">Unvisited · No rating yet</string>
     <string name="view_rating">View rating ›</string>
+    <string name="rate_it">Rate it ›</string>
     <string name="no_restaurants_found">No restaurants found. Try a different search.</string>
     <string name="map_load_failed">Couldn\'t load restaurants. Check your connection and API key.</string>
     <string name="location_off_message">Location is off. Showing restaurants near Kitchener.</string>
