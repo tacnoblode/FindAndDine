@@ -8,6 +8,7 @@ data class Rating(
     val note: String = "",
     val rank: Int = 0
 ) {
+    // Boundaries for the rating, used for validation
     companion object {
         const val MIN_STARS = 1
         const val MAX_STARS = 5
