@@ -55,4 +55,19 @@
     <string name="view_rating">View rating ›</string>
     <string name="no_restaurants_found">No restaurants found. Try a different search.</string>
     <string name="map_load_failed">Couldn\'t load restaurants. Check your connection and API key.</string>
+
+    <string name="back_to_map">Back to map</string>
+    <string name="restaurant_info">Restaurant info</string>
+    <string name="my_personal_rating">My personal rating</string>
+    <string name="only_you_can_see">Only you can see your rating and note.</string>
+    <string name="visited_on">Visited %s</string>
+    <string name="private_note_caption">Private note · Just for you</string>
+    <string name="no_personal_rating_yet">You haven\'t rated this restaurant yet.</string>
+    <string name="no_personal_rating_subtitle">Record your visit to give it a star rating and a private note.</string>
+    <string name="edit_my_rating">Edit my rating</string>
+    <string name="add_my_rating">Add my rating</string>
+    <string name="delete_my_rating">Delete rating</string>
+    <string name="rating_appears_on_map">Your %d-star rating also appears on the map.</string>
+    <string name="restaurant_load_failed">Couldn\'t load restaurant details. Check your connection and try again.</string>
+    <string name="retry">Retry</string>
 </resources>
