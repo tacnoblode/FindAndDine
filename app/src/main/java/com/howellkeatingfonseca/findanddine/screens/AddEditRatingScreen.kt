@@ -49,8 +49,10 @@ fun AddEditRatingScreen(
     modifier: Modifier = Modifier,
     viewModel: RestaurantDetailViewModel = viewModel()
 ) {
+    // Controls whether the visit date picker is open
     var showDatePicker by remember { mutableStateOf(false) }
 
+    // Load the restaurant details along with the existing rating (if it exists)
     LaunchedEffect(restaurantId) {
         viewModel.loadRestaurant(restaurantId)
     }
@@ -62,6 +64,7 @@ fun AddEditRatingScreen(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Header bar with a back button, and text displaying whether you are editing or adding a rating
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBackClick) {
                 Icon(
@@ -77,6 +80,7 @@ fun AddEditRatingScreen(
 
         val restaurant = viewModel.restaurant
         if (restaurant == null) {
+            // Show a loading indicator or an error message if its still loading / couldnt load
             if (viewModel.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             }
@@ -88,6 +92,7 @@ fun AddEditRatingScreen(
                 )
             }
         } else {
+            // Restaurant name and address header
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = restaurant.name,
@@ -100,6 +105,7 @@ fun AddEditRatingScreen(
                 )
             }
 
+            // Star selector with the label
             Column {
                 Text(
                     text = stringResource(R.string.your_stars),
@@ -111,6 +117,7 @@ fun AddEditRatingScreen(
                 )
             }
 
+            // Visit date button and label, opens the date picker dialog
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.visit_date),
@@ -121,6 +128,7 @@ fun AddEditRatingScreen(
                 }
             }
 
+            // Multi line text field, validates live
             OutlinedTextField(
                 value = viewModel.note,
                 onValueChange = { viewModel.onNoteChange(it) },
@@ -132,6 +140,7 @@ fun AddEditRatingScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // Shows the first validation erorr message if one exists
             val errorMessage = viewModel.errorMessage
             if (errorMessage != null) {
                 Text(
@@ -141,6 +150,7 @@ fun AddEditRatingScreen(
                 )
             }
 
+            // Cancel and save buttons
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = onBackClick,
@@ -158,6 +168,7 @@ fun AddEditRatingScreen(
                 }
             }
 
+            // Shows a delete rating button, only shows when you are editing
             if (viewModel.isEditing) {
                 TextButton(
                     onClick = { viewModel.showDeleteDialog = true },
@@ -168,6 +179,7 @@ fun AddEditRatingScreen(
                 }
             }
 
+            // Delete confirmation dialog box
             if (viewModel.showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { viewModel.showDeleteDialog = false },
@@ -202,6 +214,7 @@ fun AddEditRatingScreen(
     }
 }
 
+// Creates a row of interactable stars, so you can add/change your rating
 @Composable
 fun StarSelector(stars: Int, onStarsChange: (Int) -> Unit) {
     Row {
@@ -216,6 +229,7 @@ fun StarSelector(stars: Int, onStarsChange: (Int) -> Unit) {
     }
 }
 
+// Custom date picker with confirmation
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VisitDatePicker(initialDate: Long, onDatePicked: (Long) -> Unit, onDismiss: () -> Unit) {

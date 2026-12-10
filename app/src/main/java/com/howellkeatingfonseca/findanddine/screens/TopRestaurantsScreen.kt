@@ -252,7 +252,7 @@ private fun BestRestaurantEntry(
 
         if (rating.note.isNotBlank()) {
             Text(
-                text = "\"${rating.note}\"",
+                text = stringResource(R.string.quoted_note, rating.note),
                 style = MaterialTheme.typography.titleMedium,
                 fontStyle = FontStyle.Italic,
                 fontWeight = FontWeight.Normal,
@@ -292,7 +292,7 @@ private fun RunnerUpRestaurantEntry(
 
         if (rating.note.isNotBlank()) {
             Text(
-                text = "\"${rating.note}\"",
+                text = stringResource(R.string.quoted_note, rating.note),
                 style = MaterialTheme.typography.bodyMedium,
                 fontStyle = FontStyle.Italic,
                 maxLines = 2,

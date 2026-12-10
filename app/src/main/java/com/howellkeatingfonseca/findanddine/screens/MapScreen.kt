@@ -1,5 +1,13 @@
 package com.howellkeatingfonseca.findanddine.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,19 +30,27 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -46,8 +61,12 @@ import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.howellkeatingfonseca.findanddine.R
+import com.howellkeatingfonseca.findanddine.data.LOCATION_PERMISSIONS
+import com.howellkeatingfonseca.findanddine.data.getDeviceLocation
+import com.howellkeatingfonseca.findanddine.data.hasLocationPermission
 import com.howellkeatingfonseca.findanddine.data.model.MapSpot
 import com.howellkeatingfonseca.findanddine.data.model.Rating
+import com.howellkeatingfonseca.findanddine.viewmodels.LocationStatus
 import com.howellkeatingfonseca.findanddine.viewmodels.MapViewModel
 
 private const val DEFAULT_ZOOM = 14f
@@ -62,6 +81,38 @@ fun MapScreen(
     viewModel: MapViewModel = viewModel()
 ) {
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // True when Android won't show the location dialog again, so the banner opens Settings instead
+    var permissionBlocked by remember { mutableStateOf(false) }
+
+    // Shows the system "Allow location?" dialog and gets the answer
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.any { it }) {
+            scope.launch { resolveLocation(context, viewModel) }
+        } else {
+            val activity = context.findActivity()
+            permissionBlocked = activity != null && LOCATION_PERMISSIONS.none {
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
+            }
+            viewModel.useDefaultLocation(LocationStatus.PERMISSION_DENIED)
+        }
+    }
+
+    // When the map opens: use the location if we're allowed to, ask the first time,
+    // and fall back to the default location if the user says no.
+    LaunchedEffect(Unit) {
+        if (viewModel.locationStatus == LocationStatus.FOUND) return@LaunchedEffect
+
+        if (hasLocationPermission(context)) {
+            resolveLocation(context, viewModel)
+        } else if (viewModel.locationStatus == LocationStatus.UNKNOWN) {
+            permissionLauncher.launch(LOCATION_PERMISSIONS)
+        }
+    }
 
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(viewModel.cameraTarget, DEFAULT_ZOOM)
@@ -80,9 +131,7 @@ fun MapScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
+        modifier = modifier.fillMaxSize()
     ) {
         Text(
             text = stringResource(R.string.find_and_dine),
@@ -99,6 +148,24 @@ fun MapScreen(
             }
         )
 
+        // Banner shown when the app can't use the real location and falls back to Default Location
+        if (viewModel.locationStatus == LocationStatus.PERMISSION_DENIED ||
+            viewModel.locationStatus == LocationStatus.UNAVAILABLE
+        ) {
+            LocationBanner(
+                status = viewModel.locationStatus,
+                permissionBlocked = permissionBlocked,
+                onAction = {
+                    when {
+                        viewModel.locationStatus == LocationStatus.UNAVAILABLE ->
+                            scope.launch { resolveLocation(context, viewModel) }
+                        permissionBlocked -> openAppSettings(context)
+                        else -> permissionLauncher.launch(LOCATION_PERMISSIONS)
+                    }
+                }
+            )
+        }
+
         Text(
             text = stringResource(R.string.near_you),
             style = MaterialTheme.typography.labelMedium,
@@ -113,7 +180,9 @@ fun MapScreen(
                 cameraPositionState = cameraPositionState,
                 uiSettings = MapUiSettings(zoomControlsEnabled = false)
             ) {
-                UserMarker(viewModel.userLocation)
+                if (viewModel.locationStatus == LocationStatus.FOUND) {
+                    UserMarker(viewModel.userLocation)
+                }
 
                 viewModel.spots.forEach { spot ->
                     RestaurantMarker(
@@ -129,8 +198,8 @@ fun MapScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, bottom = 8.dp)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 8.dp)
                     .background(
                         MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                         RoundedCornerShape(8.dp)
@@ -138,7 +207,26 @@ fun MapScreen(
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
 
-            if (viewModel.isLoading) {
+            // Waiting for the permission answer or the device location
+            if (viewModel.isFindingLocation || viewModel.locationStatus == LocationStatus.UNKNOWN) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .background(
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                ) {
+                    CircularProgressIndicator()
+                    Text(
+                        text = stringResource(R.string.finding_location),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            } else if (viewModel.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
@@ -154,6 +242,80 @@ fun MapScreen(
             onViewRating = onViewRating,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+// Gets the device location and gives it to the view model. If there is none, the view model
+// falls back to the default location.
+private suspend fun resolveLocation(context: Context, viewModel: MapViewModel) {
+    viewModel.startFindingLocation()
+    val location = getDeviceLocation(context)
+    if (location != null) {
+        viewModel.useLocation(location)
+    } else {
+        viewModel.useDefaultLocation(LocationStatus.UNAVAILABLE)
+    }
+}
+
+// Finds the Activity behind a Context (needed to ask Android about permission dialogs)
+private fun Context.findActivity(): Activity? {
+    var current = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
+
+// Opens this app's page in the phone settings, where the permission can be turned on
+private fun openAppSettings(context: Context) {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null)
+    )
+    context.startActivity(intent)
+}
+
+// "Location is off. Showing restaurants near Kitchener."  [Allow]
+@Composable
+private fun LocationBanner(
+    status: LocationStatus,
+    permissionBlocked: Boolean,
+    onAction: () -> Unit
+) {
+    val message = if (status == LocationStatus.PERMISSION_DENIED) {
+        R.string.location_off_message
+    } else {
+        R.string.location_unavailable_message
+    }
+    val action = when {
+        status == LocationStatus.UNAVAILABLE -> R.string.try_again
+        permissionBlocked -> R.string.open_settings
+        else -> R.string.allow_location
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(message),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp)
+            )
+            TextButton(onClick = onAction) {
+                Text(stringResource(action))
+            }
+        }
     }
 }
 
@@ -271,30 +433,28 @@ private fun NearbySpots(
             )
         }
 
-        if (spots.isEmpty()) {
-            val message = when {
-                loadFailed -> stringResource(R.string.map_load_failed)
-                showEmptyMessage -> stringResource(R.string.no_restaurants_found)
-                else -> null
-            }
-            if (message != null) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp)
+        val message = when {
+            loadFailed -> stringResource(R.string.map_load_failed)
+            spots.isEmpty() && showEmptyMessage -> stringResource(R.string.no_restaurants_found)
+            else -> null
+        }
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+            )
+        }
+
+        LazyColumn {
+            items(spots, key = { it.restaurant.id }) { spot ->
+                SpotRow(
+                    spot = spot,
+                    selected = spot.restaurant.id == selectedId,
+                    onClick = { onSpotClick(spot) },
+                    onViewRating = { onViewRating(spot.restaurant.id) }
                 )
-            }
-        } else {
-            LazyColumn {
-                items(spots, key = { it.restaurant.id }) { spot ->
-                    SpotRow(
-                        spot = spot,
-                        selected = spot.restaurant.id == selectedId,
-                        onClick = { onSpotClick(spot) },
-                        onViewRating = { onViewRating(spot.restaurant.id) }
-                    )
-                }
             }
         }
     }
