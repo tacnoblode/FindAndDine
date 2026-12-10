@@ -7,6 +7,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.howellkeatingfonseca.findanddine.screens.AddEditRatingScreen
 import com.howellkeatingfonseca.findanddine.screens.MapScreen
 import com.howellkeatingfonseca.findanddine.screens.MyRatingsScreen
 import com.howellkeatingfonseca.findanddine.screens.SplashScreen
@@ -35,8 +36,14 @@ fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
         }
         composable("my_ratings_screen") {
             MyRatingsScreen(
-                onAddClick = {},
-                onRatingClick = {}
+                onAddClick = { navigateToTab(navController, "home_screen") },
+                onRatingClick = { restaurantId -> navController.navigate("rating_form/$restaurantId") }
+            )
+        }
+        composable("rating_form/{restaurantId}") { backStackEntry ->
+            AddEditRatingScreen(
+                restaurantId = backStackEntry.arguments?.getString("restaurantId") ?: "",
+                onBackClick = { navController.popBackStack() }
             )
         }
     }
