@@ -9,6 +9,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.howellkeatingfonseca.findanddine.screens.AddEditRatingScreen
 import com.howellkeatingfonseca.findanddine.screens.MapScreen
 import com.howellkeatingfonseca.findanddine.screens.MyRatingsScreen
 import com.howellkeatingfonseca.findanddine.screens.RestaurantDetailScreen
@@ -42,23 +43,33 @@ fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
         }
         composable("my_ratings_screen") {
             MyRatingsScreen(
-                onAddClick = {},
-                onRatingClick = {}
+                onAddClick = { navigateToTab(navController, "home_screen") },
+                onRatingClick = { restaurantId ->
+                    navController.navigate("restaurant_details_screen/${Uri.encode(restaurantId)}")
+                }
+            )
+        }
+        composable(
+            "rating_form/{restaurantId}",
+            arguments = listOf(navArgument("restaurantId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            AddEditRatingScreen(
+                restaurantId = backStackEntry.arguments?.getString("restaurantId") ?: "",
+                onBackClick = { navController.popBackStack() }
             )
         }
         composable(
             "restaurant_details_screen/{restaurantId}",
-            arguments = listOf(navArgument("restaurantId") {type = NavType.StringType})
+            arguments = listOf(navArgument("restaurantId") { type = NavType.StringType })
         ) { backStackEntry ->
-
             val restaurantId = backStackEntry.arguments?.getString("restaurantId")
 
             if (restaurantId != null) {
                 RestaurantDetailScreen(
                     restaurantId = restaurantId,
-                    onBackClick = {navController.popBackStack()},
-                    onEditRatingClick = {
-                        // TODO: Navigate to the Add/Edit rating screen once its implemented
+                    onBackClick = { navController.popBackStack() },
+                    onEditRatingClick = { id ->
+                        navController.navigate("rating_form/${Uri.encode(id)}")
                     }
                 )
             }

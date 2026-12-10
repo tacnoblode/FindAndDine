@@ -1,7 +1,6 @@
 package com.howellkeatingfonseca.findanddine.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -129,19 +127,7 @@ fun RestaurantDetailContent(
         Spacer(modifier = Modifier.height(12.dp))
 
         when {
-            // Show this while loading the place
-            isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 64.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-
-            loadFailed || restaurant == null -> {
+            loadFailed -> {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,6 +143,18 @@ fun RestaurantDetailContent(
                     Button(onClick = onRetryClick) {
                         Text(stringResource(R.string.retry))
                     }
+                }
+            }
+
+            // Show this while loading the place
+            isLoading || restaurant == null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 64.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
             }
 
@@ -261,7 +259,7 @@ fun RestaurantDetailContent(
 
                 // "Delete Rating" button if available
                 if (rating != null) {
-                    TextButton(
+                    Button(
                         onClick = onDeleteRatingClick,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
@@ -275,8 +273,7 @@ fun RestaurantDetailContent(
                         ),
                     ) {
                         Text(
-                            text = stringResource(R.string.delete_my_rating),
-                            color = MaterialTheme.colorScheme.error,
+                            text = stringResource(R.string.delete_rating_button),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Normal
                         )

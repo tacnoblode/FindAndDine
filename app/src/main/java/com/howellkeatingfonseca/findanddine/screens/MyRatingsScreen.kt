@@ -62,11 +62,13 @@ fun MyRatingsScreen(
     modifier: Modifier = Modifier,
     viewModel: RatingsViewModel = viewModel()
 ) {
+    // Loads the ratings from SQL
     LaunchedEffect(viewModel) {
         viewModel.loadRatings()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
+        // Creates a scrollable list of ratings
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 96.dp),
@@ -76,6 +78,7 @@ fun MyRatingsScreen(
                 RatingsHeader(viewModel)
             }
 
+            // Checks if there are no ratings, or no ratings in this filter, displays a message if none are found
             if (viewModel.ratedRestaurants.isEmpty()) {
                 item {
                     val message = if (viewModel.starsFilter == null) {
@@ -91,6 +94,7 @@ fun MyRatingsScreen(
                 }
             }
 
+            // Creates a rating card for each of the rated restaurants
             items(viewModel.ratedRestaurants) { ratedRestaurant ->
                 RatingCard(
                     ratedRestaurant = ratedRestaurant,
@@ -103,6 +107,7 @@ fun MyRatingsScreen(
             }
         }
 
+        // Button to add a new rating
         FloatingActionButton(
             onClick = onAddClick,
             containerColor = MaterialTheme.colorScheme.primary,
@@ -115,6 +120,7 @@ fun MyRatingsScreen(
         }
     }
 
+    // The confirmation dialog when the user wants to delete a rating
     val ratingToDelete = viewModel.ratingToDelete
     if (ratingToDelete != null) {
         AlertDialog(
@@ -135,6 +141,8 @@ fun MyRatingsScreen(
     }
 }
 
+
+// Rating header that shows the title, visisted count, the star filter and the sorting option
 @Composable
 fun RatingsHeader(viewModel: RatingsViewModel) {
     var showSortMenu by remember { mutableStateOf(false) }
@@ -155,6 +163,7 @@ fun RatingsHeader(viewModel: RatingsViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        // Scrollable row for the star filtering options
         Text(
             text = stringResource(R.string.filter_by_stars),
             style = MaterialTheme.typography.labelLarge,
@@ -169,6 +178,7 @@ fun RatingsHeader(viewModel: RatingsViewModel) {
                 selected = viewModel.starsFilter == null,
                 onClick = { viewModel.onStarsFilterChange(null) }
             )
+            // Loop through the star options and create a filter chip for each
             for (stars in viewModel.starsFilterOptions) {
                 StarsFilterChip(
                     label = stringResource(R.string.stars_chip, stars),
@@ -178,6 +188,7 @@ fun RatingsHeader(viewModel: RatingsViewModel) {
             }
         }
 
+        // Sorting selection button that shows the drop down
         Box(modifier = Modifier.padding(bottom = 4.dp)) {
             Surface(
                 onClick = { showSortMenu = true },
@@ -198,6 +209,7 @@ fun RatingsHeader(viewModel: RatingsViewModel) {
                     Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
                 }
             }
+            // Drop down to change your sorting selection
             DropdownMenu(
                 expanded = showSortMenu,
                 onDismissRequest = { showSortMenu = false }
@@ -216,6 +228,7 @@ fun RatingsHeader(viewModel: RatingsViewModel) {
     }
 }
 
+// Creates a filter chip for each star rating
 @Composable
 fun StarsFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
@@ -229,6 +242,7 @@ fun StarsFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
+// Helper composable to show the proper sorting label depending on whats selected
 @Composable
 fun sortOptionLabel(option: RatingSortOption): String {
     return when (option) {
@@ -241,6 +255,7 @@ fun sortOptionLabel(option: RatingSortOption): String {
     }
 }
 
+// Composable to show each rated restaurant
 @Composable
 fun RatingCard(
     ratedRestaurant: RatedRestaurant,
@@ -267,10 +282,12 @@ fun RatingCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Show the rank number and the restaurant
                 Text(
                     text = stringResource(R.string.rank_and_name, rating.rank, ratedRestaurant.restaurant.name),
                     style = MaterialTheme.typography.titleMedium
                 )
+                // Show the star ratings out of 5, fills in the missing stars with ☆ depending on the rating and the max stars
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "★".repeat(rating.stars) + "☆".repeat(Rating.MAX_STARS - rating.stars),
@@ -283,6 +300,7 @@ fun RatingCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                // Shows you your note if you have made one
                 if (rating.note.isNotBlank()) {
                     Text(
                         text = rating.note,
@@ -291,6 +309,7 @@ fun RatingCard(
                 }
             }
 
+            // Checks if the current filtering / sorting allows you to resort
             if (canReorder) {
                 Box(modifier = Modifier.padding(start = 8.dp)) {
                     IconButton(onClick = { showMoveMenu = true }) {
