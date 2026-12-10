@@ -39,6 +39,7 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
     val canReorder: Boolean
         get() = sortOption == RatingSortOption.PERSONAL_RANK && starsFilter == null
 
+    // Restores the ratings
     init {
         restoreRatings()
     }
@@ -85,19 +86,26 @@ class RatingsViewModel(application: Application) : AndroidViewModel(application)
         loadRatings()
     }
 
+    // Restores the ratings from Firestore after we clean the emulator
     fun restoreRatings() {
+        // Check if the db is empty
         if (dbHelper.getRatedRestaurants().isNotEmpty()) return
 
+        // Fetch all the ratings from Firestore
         viewModelScope.launch {
             firestoreDataSource.getRatings().onSuccess { cloudRatings ->
                 for (ratedRestaurant in cloudRatings) {
                     val restaurant = ratedRestaurant.restaurant
                     val rating = ratedRestaurant.rating
+
+                    // Checks if we need to insert the restaurant
                     if (dbHelper.getRestaurant(restaurant.id) == null) {
                         dbHelper.insertRestaurant(restaurant)
                     }
+                    // Insert the rating after the restaurant check
                     dbHelper.insertRating(restaurant.id, rating.stars, rating.visitDate, rating.note)
                 }
+                // Reload all the ratings
                 loadRatings()
             }
         }
