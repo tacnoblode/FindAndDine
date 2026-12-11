@@ -82,4 +82,6 @@
     <string name="edit_my_rating">Edit my rating</string>
     <string name="add_my_rating">Add my rating</string>
     <string name="retry">Retry</string>
+    <string name="view_my_top_4">View my Top 4</string>
+    <string name="share">Share</string>
 </resources>
