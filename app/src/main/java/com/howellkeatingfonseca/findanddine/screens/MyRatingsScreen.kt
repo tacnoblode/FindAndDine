@@ -159,7 +159,7 @@ fun RatingsHeader(viewModel: RatingsViewModel, onTopRatingsClick: () -> Unit) {
                 style = MaterialTheme.typography.headlineLarge
             )
             Button(
-                onClick = {onTopRatingsClick }
+                onClick = {onTopRatingsClick()}
             ) {
                 Text(stringResource(R.string.view_my_top_4))
             }
