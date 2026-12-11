@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -59,6 +60,7 @@ import java.util.Date
 fun MyRatingsScreen(
     onAddClick: () -> Unit,
     onRatingClick: (String) -> Unit,
+    onTopRatingsClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RatingsViewModel = viewModel()
 ) {
@@ -75,7 +77,7 @@ fun MyRatingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                RatingsHeader(viewModel)
+                RatingsHeader(viewModel,onTopRatingsClick)
             }
 
             // Checks if there are no ratings, or no ratings in this filter, displays a message if none are found
@@ -144,14 +146,24 @@ fun MyRatingsScreen(
 
 // Rating header that shows the title, visisted count, the star filter and the sorting option
 @Composable
-fun RatingsHeader(viewModel: RatingsViewModel) {
+fun RatingsHeader(viewModel: RatingsViewModel, onTopRatingsClick: () -> Unit) {
     var showSortMenu by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.my_ratings),
-            style = MaterialTheme.typography.headlineLarge
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(50.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.my_ratings),
+                style = MaterialTheme.typography.headlineLarge
+            )
+            Button(
+                onClick = {onTopRatingsClick()}
+            ) {
+                Text(stringResource(R.string.view_my_top_4))
+            }
+        }
         Text(
             text = stringResource(R.string.my_ratings_subtitle),
             style = MaterialTheme.typography.bodyLarge,

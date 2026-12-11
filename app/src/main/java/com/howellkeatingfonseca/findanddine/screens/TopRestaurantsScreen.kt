@@ -1,5 +1,6 @@
 package com.howellkeatingfonseca.findanddine.screens
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -59,12 +62,14 @@ fun TopRestaurantsScreen(
     topRestaurants: List<RatedRestaurant>,
     modifier: Modifier = Modifier,
     locationName: String? = null,
-    ratedBy: String = "",
     dateText: String = remember {
         SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     },
     onBackClick: (() -> Unit)
 ) {
+    // Required for the share button
+    val context = LocalContext.current
+
     // Keep the top 4 only
     val topFour = remember(topRestaurants) { topRestaurants.take(4) }
 
@@ -80,12 +85,13 @@ fun TopRestaurantsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 22.dp)
+            .padding(horizontal = 16.dp, vertical = 28.dp)
     ) {
         // The back button row
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = onBackClick) {
                 Icon(
@@ -93,14 +99,31 @@ fun TopRestaurantsScreen(
                     contentDescription = stringResource(R.string.back),
                 )
             }
+
+            // The share button
+            IconButton(
+                onClick = {
+                    val shareText = buildShareText(topFour,resolvedLocation,dateText)
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                        type = "text/plain"
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent,null))
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = stringResource(R.string.share)
+                )
+            }
         }
+        Spacer(modifier = Modifier.height(16.dp))
 
         // The actual poster content
         TopRestaurantsPoster(
             topRestaurants = topFour,
             locationName = resolvedLocation,
             dateText = dateText,
-            ratedBy = ratedBy,
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -113,7 +136,6 @@ fun TopRestaurantsPoster(
     topRestaurants: List<RatedRestaurant>,
     locationName: String,
     dateText: String,
-    ratedBy: String = "",
 ) {
 
     Column(modifier = modifier) {
@@ -125,7 +147,11 @@ fun TopRestaurantsPoster(
                     .padding(bottom = 20.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(width = 3.dp, color = MaterialTheme.colorScheme.onBackground, shape = RoundedCornerShape(20.dp))
+                    .border(
+                        width = 3.dp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        shape = RoundedCornerShape(20.dp)
+                    )
             ) {
                 // Header
                 Column(
@@ -218,17 +244,19 @@ fun TopRestaurantsPoster(
             }
         }
 
-        // Display the user's name at the bottom
-        if (ratedBy.isNotBlank()) {
-            Text(
-                text = stringResource(R.string.rated_by, ratedBy),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 4.dp),
-                fontStyle = FontStyle.Italic,
-                fontWeight = FontWeight.Light
-            )
-        }
+
+        Spacer(
+            modifier = modifier.height(16.dp)
+        )
+        Text(
+            text = "Rated on Find & Dine, the food discovery & ranking app",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            fontStyle = FontStyle.Italic,
+            fontWeight = FontWeight.Light,
+        )
     }
 }
 
@@ -315,8 +343,24 @@ private fun starString(stars: Int): String {
 }
 
 
-
-
+// Helper function to build out the top 4 screen but as text to share
+private fun buildShareText(
+    topRestaurants: List<RatedRestaurant>,
+    locationName: String,
+    dateText: String
+): String = buildString {
+    appendLine("The BEST Restaurants in $locationName ($dateText)")
+    appendLine()
+    topRestaurants.forEachIndexed { index, rated ->
+        val rating = rated.rating
+        appendLine("#${index + 1} ${rated.restaurant.name} — ${starString(rating.stars)}")
+        if (rating.note.isNotBlank()) {
+            appendLine("\"${rating.note}\"")
+        }
+        appendLine()
+    }
+    append("Rated on Find & Dine")
+}
 
 
 // Everything from here forward is just sample data for the preview
@@ -379,7 +423,6 @@ fun TopRestaurantsScreenPreview() {
         TopRestaurantsScreen(
             topRestaurants = sampleRestaurants,
             locationName = "Waterloo, Ontario",
-            ratedBy = "Tyson Howell",
             dateText = "2026-11-13",
             onBackClick = {}
         )

@@ -2,18 +2,21 @@ package com.howellkeatingfonseca.findanddine.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.howellkeatingfonseca.findanddine.data.FindAndDineDatabaseHelper
 import com.howellkeatingfonseca.findanddine.screens.AddEditRatingScreen
 import com.howellkeatingfonseca.findanddine.screens.MapScreen
 import com.howellkeatingfonseca.findanddine.screens.MyRatingsScreen
 import com.howellkeatingfonseca.findanddine.screens.RestaurantDetailScreen
 import com.howellkeatingfonseca.findanddine.screens.SplashScreen
+import com.howellkeatingfonseca.findanddine.screens.TopRestaurantsScreen
 
 @Composable
 fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
@@ -46,6 +49,9 @@ fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
                 onAddClick = { navigateToTab(navController, "home_screen") },
                 onRatingClick = { restaurantId ->
                     navController.navigate("restaurant_details_screen/${Uri.encode(restaurantId)}")
+                },
+                onTopRatingsClick = {
+                    navController.navigate("top_restaurants_screen");
                 }
             )
         }
@@ -73,6 +79,16 @@ fun AppNavigation(navController: NavController, modifier: Modifier = Modifier) {
                     }
                 )
             }
+        }
+        composable("top_restaurants_screen") {
+            // Get the top 4 restaurants from the database using context
+            val context = LocalContext.current
+            val topRestaurants = remember { FindAndDineDatabaseHelper(context).getRatedRestaurants().take(4) }
+
+            TopRestaurantsScreen(
+                topRestaurants = topRestaurants,
+                onBackClick = {navController.popBackStack()}
+            )
         }
     }
 }
