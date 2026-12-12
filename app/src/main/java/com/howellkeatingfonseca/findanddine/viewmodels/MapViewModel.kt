@@ -10,12 +10,15 @@ import androidx.lifecycle.viewModelScope
 import com.google.android.gms.maps.model.LatLng
 import com.howellkeatingfonseca.findanddine.data.FindAndDineDatabaseHelper
 import com.howellkeatingfonseca.findanddine.data.PlacesDataSource
+import com.howellkeatingfonseca.findanddine.data.isOnline
 import com.howellkeatingfonseca.findanddine.data.model.MapSpot
 import com.howellkeatingfonseca.findanddine.data.model.Restaurant
 import kotlinx.coroutines.launch
 
 // Used to calculate the distance between the user and a restaurant
 private const val METERS_PER_KM = 1000.0
+// Longest search text accepted (stops very long or pasted text)
+private const val MAX_SEARCH_LENGTH = 60
 // Used to set the default location of the map
 private val DEFAULT_LOCATION = LatLng(43.4516, -80.4925)
 
@@ -27,6 +30,13 @@ enum class LocationStatus {
     UNAVAILABLE
 }
 
+// Why the last restaurant request failed
+enum class LoadError {
+    NONE,
+    NO_NETWORK,
+    FAILED
+}
+
 // Holds the state for the Map screen and loads the restaurants shown on it.
 class MapViewModel(application: Application) : AndroidViewModel(application) {
     // Database: used to get ratings
@@ -35,6 +45,7 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     private val placesDataSource = PlacesDataSource(application)
 
     var searchText by mutableStateOf("")
+        private set
 
     // The device location, or the default location if it can't be used
     var userLocation by mutableStateOf(DEFAULT_LOCATION)
@@ -65,9 +76,14 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
     var hasLoadedOnce by mutableStateOf(false)
         private set
 
-    // True if the last Places request failed (no internet, bad API key)
-    var loadFailed by mutableStateOf(false)
+    // Why the last Places request failed, or NONE if it worked
+    var loadError by mutableStateOf(LoadError.NONE)
         private set
+
+    // Called every time the user types: keeps the search text within the limit
+    fun onSearchTextChange(text: String) {
+        searchText = text.take(MAX_SEARCH_LENGTH)
+    }
 
     // The screen calls this when it starts looking for the device location
     fun startFindingLocation() {
@@ -92,16 +108,8 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
 
     // Restaurants around the user
     fun loadNearby() {
-        // Runs in the background so the screen doesn't freeze while waiting for Google
-        viewModelScope.launch {
-            isLoading = true
-            loadFailed = false
-            placesDataSource
-                .searchNearbyRestaurants(userLocation.latitude, userLocation.longitude)
-                .onSuccess { showResults(it, recenter = false) }
-                .onFailure { loadFailed = true }
-            isLoading = false
-            hasLoadedOnce = true
+        runRequest(recenter = false) {
+            placesDataSource.searchNearbyRestaurants(userLocation.latitude, userLocation.longitude)
         }
     }
 
@@ -113,13 +121,31 @@ class MapViewModel(application: Application) : AndroidViewModel(application) {
             loadNearby()
             return
         }
+        runRequest(recenter = true) {
+            placesDataSource.searchRestaurantsByText(query, userLocation.latitude, userLocation.longitude)
+        }
+    }
+
+    // Runs a Places request in the background and updates the loading and error state.
+    // Runs in the background so the screen doesn't freeze while waiting for Google.
+    private fun runRequest(recenter: Boolean, request: suspend () -> Result<List<Restaurant>>) {
         viewModelScope.launch {
             isLoading = true
-            loadFailed = false
-            placesDataSource
-                .searchRestaurantsByText(query, userLocation.latitude, userLocation.longitude)
-                .onSuccess { showResults(it, recenter = true) }
-                .onFailure { loadFailed = true }
+            loadError = LoadError.NONE
+            if (!isOnline(getApplication<Application>())) {
+                loadError = LoadError.NO_NETWORK
+            } else {
+                request()
+                    .onSuccess { showResults(it, recenter) }
+                    .onFailure {
+                        // The connection may have dropped during the request
+                        loadError = if (isOnline(getApplication<Application>())) {
+                            LoadError.FAILED
+                        } else {
+                            LoadError.NO_NETWORK
+                        }
+                    }
+            }
             isLoading = false
             hasLoadedOnce = true
         }
