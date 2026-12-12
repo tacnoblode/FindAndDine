@@ -66,6 +66,7 @@ import com.howellkeatingfonseca.findanddine.data.getDeviceLocation
 import com.howellkeatingfonseca.findanddine.data.hasLocationPermission
 import com.howellkeatingfonseca.findanddine.data.model.MapSpot
 import com.howellkeatingfonseca.findanddine.data.model.Rating
+import com.howellkeatingfonseca.findanddine.viewmodels.LoadError
 import com.howellkeatingfonseca.findanddine.viewmodels.LocationStatus
 import com.howellkeatingfonseca.findanddine.viewmodels.MapViewModel
 
@@ -141,7 +142,7 @@ fun MapScreen(
 
         SearchField(
             text = viewModel.searchText,
-            onTextChange = { viewModel.searchText = it },
+            onTextChange = viewModel::onSearchTextChange,
             onSearch = {
                 focusManager.clearFocus()
                 viewModel.search()
@@ -237,7 +238,8 @@ fun MapScreen(
             spots = viewModel.spots,
             selectedId = viewModel.selectedId,
             showEmptyMessage = viewModel.hasLoadedOnce && !viewModel.isLoading,
-            loadFailed = viewModel.loadFailed,
+            loadError = viewModel.loadError,
+            onRetry = viewModel::search,
             onSpotClick = { viewModel.select(it) },
             onViewRating = onViewRating,
             modifier = Modifier.weight(1f)
@@ -409,7 +411,8 @@ private fun NearbySpots(
     spots: List<MapSpot>,
     selectedId: String?,
     showEmptyMessage: Boolean,
-    loadFailed: Boolean,
+    loadError: LoadError,
+    onRetry: () -> Unit,
     onSpotClick: (MapSpot) -> Unit,
     onViewRating: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -434,7 +437,8 @@ private fun NearbySpots(
         }
 
         val message = when {
-            loadFailed -> stringResource(R.string.map_load_failed)
+            loadError == LoadError.NO_NETWORK -> stringResource(R.string.map_no_network)
+            loadError == LoadError.FAILED -> stringResource(R.string.map_load_failed)
             spots.isEmpty() && showEmptyMessage -> stringResource(R.string.no_restaurants_found)
             else -> null
         }
@@ -445,6 +449,15 @@ private fun NearbySpots(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
             )
+            // Only errors can be retried, "no restaurants" needs a different search instead
+            if (loadError != LoadError.NONE) {
+                TextButton(
+                    onClick = onRetry,
+                    modifier = Modifier.padding(start = 12.dp)
+                ) {
+                    Text(stringResource(R.string.try_again))
+                }
+            }
         }
 
         LazyColumn {
