@@ -12,9 +12,10 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 // How long to wait for a fresh location before using the last known one
-private const val LOCATION_TIMEOUT_MS = 8_000L
+private const val LOCATION_TIMEOUT_MS = 15000L
 
 // The permissions the app asks for. Fine = exact location, coarse = approximate location.
 val LOCATION_PERMISSIONS = arrayOf(
@@ -38,9 +39,9 @@ suspend fun getDeviceLocation(context: Context): LatLng? {
     return try {
         // Ask for a fresh location first (but don't wait forever), then fall back to the
         // last one Android remembers
-        val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+        val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS.milliseconds) {
             client
-                .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, CancellationTokenSource().token)
+                .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
                 .await()
         } ?: client.lastLocation.await()
         location?.let { LatLng(it.latitude, it.longitude) }

@@ -9,6 +9,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +18,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.CameraMoveStartedReason
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
@@ -65,6 +72,7 @@ import com.howellkeatingfonseca.findanddine.data.LOCATION_PERMISSIONS
 import com.howellkeatingfonseca.findanddine.data.getDeviceLocation
 import com.howellkeatingfonseca.findanddine.data.hasLocationPermission
 import com.howellkeatingfonseca.findanddine.data.model.MapSpot
+import com.howellkeatingfonseca.findanddine.data.model.PlaceSuggestion
 import com.howellkeatingfonseca.findanddine.data.model.Rating
 import com.howellkeatingfonseca.findanddine.viewmodels.LoadError
 import com.howellkeatingfonseca.findanddine.viewmodels.LocationStatus
@@ -74,6 +82,10 @@ private const val DEFAULT_ZOOM = 14f
 
 // The map gets 60% of the space under the search field and the list gets 40%
 private const val MAP_WEIGHT = 1.5f
+private val PIN_SIZE = 30.dp
+
+// How far the pin is lifted above the centre when a restaurant is selected.
+private val PIN_LIFT = 28.dp
 
 @Composable
 fun MapScreen(
@@ -103,6 +115,15 @@ fun MapScreen(
         }
     }
 
+    // Goes back to the real location: fetches it, asks for the permission, or opens Settings
+    val useMyLocation: () -> Unit = {
+        when {
+            hasLocationPermission(context) -> scope.launch { resolveLocation(context, viewModel) }
+            permissionBlocked -> openAppSettings(context)
+            else -> permissionLauncher.launch(LOCATION_PERMISSIONS)
+        }
+    }
+
     // When the map opens: use the location if we're allowed to, ask the first time,
     // and fall back to the default location if the user says no.
     LaunchedEffect(Unit) {
@@ -119,11 +140,20 @@ fun MapScreen(
         position = CameraPosition.fromLatLngZoom(viewModel.cameraTarget, DEFAULT_ZOOM)
     }
 
-    // Move the map whenever the view model asks for a new spot (search result, tapped row)
+    // Move the map whenever the view model asks for a new spot (search result, tapped row).
+    // The zoom stays as the user left it.
     LaunchedEffect(viewModel.cameraTarget) {
-        cameraPositionState.animate(
-            CameraUpdateFactory.newLatLngZoom(viewModel.cameraTarget, DEFAULT_ZOOM)
-        )
+        cameraPositionState.animate(CameraUpdateFactory.newLatLng(viewModel.cameraTarget))
+    }
+
+    // The pin stays in the middle of the map. When the user finishes dragging the map,
+    // the spot under the pin becomes the new place to look around.
+    LaunchedEffect(cameraPositionState.isMoving) {
+        if (!cameraPositionState.isMoving &&
+            cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE
+        ) {
+            viewModel.movePin(cameraPositionState.position.target)
+        }
     }
 
     // Pick up rating changes made on other screens
@@ -149,6 +179,17 @@ fun MapScreen(
             }
         )
 
+        // Suggestions for what is being typed: tapping one moves the pin there
+        if (viewModel.suggestions.isNotEmpty()) {
+            SuggestionList(
+                suggestions = viewModel.suggestions,
+                onClick = {
+                    focusManager.clearFocus()
+                    viewModel.selectSuggestion(it)
+                }
+            )
+        }
+
         // Banner shown when the app can't use the real location and falls back to Default Location
         if (viewModel.locationStatus == LocationStatus.PERMISSION_DENIED ||
             viewModel.locationStatus == LocationStatus.UNAVAILABLE
@@ -156,14 +197,7 @@ fun MapScreen(
             LocationBanner(
                 status = viewModel.locationStatus,
                 permissionBlocked = permissionBlocked,
-                onAction = {
-                    when {
-                        viewModel.locationStatus == LocationStatus.UNAVAILABLE ->
-                            scope.launch { resolveLocation(context, viewModel) }
-                        permissionBlocked -> openAppSettings(context)
-                        else -> permissionLauncher.launch(LOCATION_PERMISSIONS)
-                    }
-                }
+                onAction = useMyLocation
             )
         }
 
@@ -179,11 +213,11 @@ fun MapScreen(
             GoogleMap(
                 modifier = Modifier.fillMaxSize(),
                 cameraPositionState = cameraPositionState,
-                uiSettings = MapUiSettings(zoomControlsEnabled = false)
+                uiSettings = MapUiSettings(zoomControlsEnabled = false),
+                onMapLongClick = viewModel::movePin
             ) {
-                if (viewModel.locationStatus == LocationStatus.FOUND) {
-                    UserMarker(viewModel.userLocation)
-                }
+                // Where the device really is
+                viewModel.deviceLocation?.let { UserMarker(it) }
 
                 viewModel.spots.forEach { spot ->
                     RestaurantMarker(
@@ -207,6 +241,27 @@ fun MapScreen(
                     )
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
+
+            // The pin: always in the middle of the map. Drag the map to move it.
+            if (viewModel.locationStatus != LocationStatus.UNKNOWN) {
+                CenterPin(
+                    // On a selected restaurant, the pin sits on top of its pill
+                    lifted = viewModel.selectedId != null,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            // Shown after the pin was moved, to go back to the real location
+            if (viewModel.pinMoved) {
+                FilledTonalButton(
+                    onClick = useMyLocation,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                ) {
+                    Text(stringResource(R.string.my_location))
+                }
+            }
 
             // Waiting for the permission answer or the device location
             if (viewModel.isFindingLocation || viewModel.locationStatus == LocationStatus.UNKNOWN) {
@@ -341,7 +396,50 @@ private fun SearchField(
     )
 }
 
-// The "You" dot
+// The suggestions under the search bar, one row each
+@Composable
+private fun SuggestionList(
+    suggestions: List<PlaceSuggestion>,
+    onClick: (PlaceSuggestion) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+    ) {
+        Column {
+            suggestions.forEachIndexed { index, suggestion ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onClick(suggestion) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = suggestion.primaryText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (suggestion.secondaryText.isNotEmpty()) {
+                        Text(
+                            text = suggestion.secondaryText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The "You" dot: where the device really is
 @Composable
 private fun UserMarker(location: LatLng) {
     MarkerComposable(
@@ -361,6 +459,21 @@ private fun UserMarker(location: LatLng) {
             )
         }
     }
+}
+
+// The search pin, drawn on top of the map (not on it), so it stays in the middle while the map moves underneath.
+// When a restaurant is selected, its pill is drawn above the centre, so the pin is lifted.
+@Composable
+private fun CenterPin(lifted: Boolean, modifier: Modifier = Modifier) {
+    val lift by animateDpAsState(if (lifted) PIN_LIFT else 0.dp, label = "pinLift")
+
+    Image(
+        painter = painterResource(R.drawable.ic_map_pin),
+        contentDescription = null,
+        modifier = modifier
+            .size(PIN_SIZE)
+            .offset(y = -(PIN_SIZE * (10f / 24f)) - lift)
+    )
 }
 
 // Every restaurant is a pill like "4 ★ · Casa Taco" (rated) or "Deli · Unvisited".
@@ -460,7 +573,14 @@ private fun NearbySpots(
             }
         }
 
-        LazyColumn {
+        // A new set of restaurants (pin moved, new search) starts at the top of the list.
+        val listState = rememberLazyListState()
+        val spotIds = spots.map { it.restaurant.id }
+        LaunchedEffect(spotIds) {
+            listState.scrollToItem(0)
+        }
+
+        LazyColumn(state = listState) {
             items(spots, key = { it.restaurant.id }) { spot ->
                 SpotRow(
                     spot = spot,
