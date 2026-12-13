@@ -79,31 +79,6 @@ class FindAndDineDatabaseHelper(context: Context) :
         db.close()
     }
 
-    fun updateRestaurant(restaurant: Restaurant) {
-        // Creates the instance of the writeableDatabase
-        val db = writableDatabase
-        // Adds all the column's values
-        val values = ContentValues().apply {
-            put("name", restaurant.name)
-            put("address", restaurant.address)
-            put("city", restaurant.city)
-            put("cuisine", restaurant.cuisine)
-            put("latitude", restaurant.latitude)
-            put("longitude", restaurant.longitude)
-            put("hours", restaurant.hours)
-            put("is_favourite", if (restaurant.isFavourite) 1 else 0)
-        }
-        // Updates the restaurants row based on the id
-        db.update(
-            "restaurants",
-            values,
-            "id = ?",
-            arrayOf(restaurant.id)
-        )
-        // Closes the database connection
-        db.close()
-    }
-
     fun getRestaurant(id: String): Restaurant? {
         // Creates the readable database instance
         val db = readableDatabase
@@ -117,31 +92,6 @@ class FindAndDineDatabaseHelper(context: Context) :
         db.close()
         // Returns a nullable restaurant, if it was found or not
         return restaurant
-    }
-
-    fun getAllRestaurants(): List<Restaurant> {
-        // Creates an empty list of restaurants
-        val restaurants = mutableListOf<Restaurant>()
-        val db = readableDatabase
-        // Creates a cursor so we can iterate all the restaurants
-        val cursor = db.rawQuery("SELECT * FROM restaurants ORDER BY name COLLATE NOCASE", null)
-        while (cursor.moveToNext()) {
-            // Moves to next if it exists, Stores the restaurant in the list
-            restaurants.add(readRestaurant(cursor, 0))
-        }
-        // Disposes the cursor
-        cursor.close()
-        // Closes the database connection
-        db.close()
-        return restaurants
-    }
-
-    fun deleteRestaurant(id: String) {
-        // Checks if a rating exists for a restaurant, then we clean it up by deleting it
-        getRatingForRestaurant(id)?.let { deleteRating(it.id) }
-        val db = writableDatabase
-        db.delete("restaurants", "id = ?", arrayOf(id))
-        db.close()
     }
 
     fun insertRating(restaurantId: String, stars: Int, visitDate: Long, note: String) {
